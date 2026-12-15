@@ -1,6 +1,4 @@
-- Mesa de som na janela Gravar: vês o som que está a sair de cada fonte e escolhes o que entra na gravação.
-- Cada programa do PC com som aparece à parte (Discord, Spotify, o jogo, o browser…), com o ícone, um medidor de nível, volume de 0 a 200% e um botão para o tirar da gravação. Continuas a ouvir tudo no PC.
-- Microfone: escolhe qual e liga-o para falar por cima do jogo. Vem desligado.
-- Podes mudar volumes e silenciar a meio da gravação; a app lembra-se da escolha de cada programa.
-- Opção "Gravar programas que comecem a tocar", para decidir se um programa novo entra logo ou não.
-- Esta é uma atualização completa: o botão de atualizar instala a versão nova e volta a abrir a app.
+- Formato automático: a lista "Formato" mostra os formatos que a tua placa consegue dar de verdade (por exemplo "1080p · 60 fps" ou "4K · 30 fps") e "Automático" escolhe o melhor. Da primeira vez a app demora uns segundos a experimentá-los ("A ver formatos…"); depois fica guardado.
+- Podes sempre escolher outro formato na lista, e "Procurar formatos outra vez" volta a experimentar se mudares de cabo ou de porta USB.
+- Reduzir chiado (Definições, Som; vem ligado): tira o ruído de fundo da placa no que ouves e no som gravado, sem mexer no som do jogo.
+- Atualização pequena: basta o botão de atualizar.

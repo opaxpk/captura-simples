@@ -199,4 +199,5 @@ window.addEventListener('blur', fecharListas);
 if (typeof el !== 'undefined' && el.selVideo) {
   criarListaTema(el.selVideo, 'Fonte de vídeo');
   criarListaTema(el.selAudio, 'Entrada de áudio');
+  criarListaTema(el.selFormato, 'Formato da imagem');
 }

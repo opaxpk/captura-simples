@@ -1,7 +1,8 @@
 'use strict';
 // Som: Web Audio (nunca pelo <video>), volume, atraso do som e medidor de nível.
-//   placa → [atraso, só se > 0] → volume → colunas
-//   placa → medidor (à parte, não fica no caminho do som)
+//   placa → reduzir chiado → [atraso, só se > 0] → volume → colunas
+//                          → medidor (à parte, não fica no caminho do som)
+// "Reduzir chiado" é um AudioWorklet (reduzir-chiado.js); se não carregar, o som vai direto.
 
 let ctx = null;
 let fonteAudio = null;
@@ -9,6 +10,7 @@ let ganho = null;
 let atraso = null;
 let analisador = null;
 let amostrasSom = null;
+let noChiado = null; // AudioWorkletNode do "Reduzir chiado", quando estiver pronto
 
 function prepararContexto() {
   if (ctx) return;
@@ -21,14 +23,30 @@ function prepararContexto() {
   analisador = ctx.createAnalyser();
   analisador.fftSize = 512;
   amostrasSom = new Float32Array(analisador.fftSize);
+  ctx.audioWorklet.addModule('reduzir-chiado.js').then(() => {
+    noChiado = new AudioWorkletNode(ctx, 'reduzir-chiado', { outputChannelCount: [2] });
+    aplicarReducaoChiado();
+    ligarCadeia();
+  }).catch((e) => console.warn('Reduzir chiado indisponível:', e));
+}
+
+function aplicarReducaoChiado() {
+  if (noChiado) noChiado.port.postMessage({ ativo: def.reduzirChiado });
+  if (typeof enviarMisturaAoTrabalhador === 'function') enviarMisturaAoTrabalhador(); // e na gravação
 }
 
 // Com atraso 0 o som vai direto, sem passar pelo nó de atraso
 function ligarCadeia() {
   if (!fonteAudio) return;
   try { fonteAudio.disconnect(); } catch { /* */ }
-  fonteAudio.connect(analisador);
-  fonteAudio.connect(def.atrasoSom > 0 ? atraso : ganho);
+  let saida = fonteAudio;
+  if (noChiado) {
+    try { noChiado.disconnect(); } catch { /* */ }
+    fonteAudio.connect(noChiado);
+    saida = noChiado;
+  }
+  saida.connect(analisador);
+  saida.connect(def.atrasoSom > 0 ? atraso : ganho);
 }
 
 function aplicarAtraso() {
@@ -48,6 +66,7 @@ function mudarAtraso(delta) {
 
 function pararAudio() {
   if (fonteAudio) { try { fonteAudio.disconnect(); } catch { /* */ } fonteAudio = null; }
+  if (noChiado) { try { noChiado.disconnect(); } catch { /* */ } }
   pararStream(streamAudio);
   streamAudio = null;
 }

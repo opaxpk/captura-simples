@@ -2,20 +2,9 @@
 // Arranque: liga os controlos, os atalhos e começa a captura.
 
 // ---------- Controlos da barra ----------
-aoEscolherSegmento(el.segRes, (valor) => {
-  if (valor === def.res || bloqueadoPorGravacao()) return;
-  def.res = valor;
-  marcarSegmento(el.segRes, def.res);
-  guardar();
-  ligarVideo();
-});
-
-aoEscolherSegmento(el.segFps, (valor) => {
-  if (Number(valor) === def.fps || bloqueadoPorGravacao()) return;
-  def.fps = Number(valor);
-  marcarSegmento(el.segFps, def.fps);
-  guardar();
-  ligarVideo();
+el.selFormato.addEventListener('change', () => {
+  el.selFormato.blur();
+  escolherFormato(el.selFormato.value);
 });
 
 el.selVideo.addEventListener('change', async () => {
@@ -135,8 +124,7 @@ ligarDefinicoes();
 ligarAtualizacoes();
 ligarGravacao();
 
-marcarSegmento(el.segRes, def.res);
-marcarSegmento(el.segFps, def.fps);
+preencherListaFormatos();
 aplicarVolume();
 aplicarImagem();
 aplicarSempreCima();

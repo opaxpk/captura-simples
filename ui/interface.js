@@ -148,7 +148,7 @@ function aoEscolherSegmento(grupo, callback) {
 //  1. tira os rótulos "Vídeo" e "Áudio"
 //  2. encolhe o volume e tira a percentagem
 //  3. encolhe as listas
-//  4. passa a resolução e os FPS para o painel de Definições
+//  4. passa o formato (resolução e FPS) para o painel de Definições
 //  5. passa também o volume para o painel (o botão de silenciar fica)
 //  6. encolhe ainda mais as listas (janela mínima)
 // A luz de sinal e os botões da direita ficam sempre visíveis.
@@ -166,8 +166,8 @@ function aplicarNivelCompacto(n) {
   const volumeNoPainel = n >= 5;
   const pai = (no) => no.parentElement;
 
-  if (formatoNoPainel && pai(el.segRes) !== el.destinoFormato) el.destinoFormato.append(el.segRes, el.segFps);
-  if (!formatoNoPainel && pai(el.segRes) !== el.grupoFormato) el.grupoFormato.append(el.segRes, el.segFps);
+  if (formatoNoPainel && pai(el.campoFormato) !== el.destinoFormato) el.destinoFormato.append(el.campoFormato);
+  if (!formatoNoPainel && pai(el.campoFormato) !== el.grupoFormato) el.grupoFormato.append(el.campoFormato);
   if (volumeNoPainel && pai(el.caixaVolume) !== el.destinoVolume) el.destinoVolume.append(el.caixaVolume, el.volumeValor);
   if (!volumeNoPainel && pai(el.caixaVolume) !== el.grupoSom) el.grupoSom.append(el.caixaVolume, el.volumeValor);
 

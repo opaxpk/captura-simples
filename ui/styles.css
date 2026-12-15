@@ -612,3 +612,8 @@ kbd {
 @keyframes piscar-rec { 50% { opacity: .35; } }
 /* Na barra compacta, só o ponto e o tempo */
 body.compacto-3 .rec > span:nth-child(2) { display: none; }
+
+/* Formato da placa: no painel de Definições a linha já diz "Formato" */
+#destinoFormato .rotulo { display: none; }
+/* A lista do formato não encolhe tanto como as outras: o texto é curto e diz o essencial */
+#barra #campoFormato .lista-botao { max-width: none; }

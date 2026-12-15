@@ -9,7 +9,7 @@
 // de 1/60 s. Se faltar uma imagem, repete-se a anterior; se vierem duas para a mesma vaga, fica
 // a primeira. É o que o OBS faz, e o DaVinci Resolve lida mal com ficheiros de ritmo variável.
 
-importScripts('mp4-muxer.js');
+importScripts('mp4-muxer.js', 'reduzir-chiado.js');
 
 const INTERVALO_CHAVE_S = 2; // uma imagem completa a cada 2 s
 const FILA_MAXIMA = 12; // codificador atrasado: salta vagas em vez de encher a memória
@@ -86,6 +86,8 @@ class Mesa {
     this.fontes = new Map(); // chave -> { proximo, ganho, modo, desvio }
     this.ganhos = {};
     this.novos = true;
+    this.reduzirChiado = false;
+    this.chiado = new Map(); // chave da fonte -> ReducaoChiado (só a placa)
     this.descartadas = 0;
   }
 
@@ -176,6 +178,12 @@ function lerFonte(chave, grupo, leitura, agoraVideo) {
       try {
         if (aceitarSom && mesa) {
           const [esq, dir] = deAudioData(amostra);
+          // O chiado da placa também sai da gravação
+          if (grupo === 'placa' && mesa.reduzirChiado) {
+            let r = mesa.chiado.get(chave);
+            if (!r) { r = new ReducaoChiado(TAXA); mesa.chiado.set(chave, r); }
+            r.processar(dir === esq ? [esq] : [esq, dir], esq.length);
+          }
           mesa.adicionar(chave, grupo, esq, dir, amostra.timestamp, agoraVideo());
         }
       } finally {
@@ -322,7 +330,7 @@ async function gravar(p) {
   if (codSom) {
     mesa = new Mesa();
     if (t0 !== null) mesa.t0 = t0;
-    if (mistura) { mesa.ganhos = mistura.ganhos || {}; mesa.novos = mistura.novos !== false; }
+    if (mistura) { mesa.ganhos = mistura.ganhos || {}; mesa.novos = mistura.novos !== false; mesa.reduzirChiado = !!mistura.reduzirChiado; }
     aceitarSom = true;
     ciclosSom = (fontesSom || []).map((f) => lerFonte(f.chave, f.grupo, f.leitura, agoraVideo));
     self.agoraVideo = agoraVideo;
@@ -389,7 +397,7 @@ self.onmessage = (e) => {
     if (aceitarSom && mesa && self.agoraVideo) lerFonte(m.chave, m.grupo, m.leitura, self.agoraVideo);
     else m.leitura.cancel().catch(() => {});
   } else if (m.tipo === 'mistura') {
-    if (mesa) { mesa.ganhos = m.ganhos || {}; mesa.novos = m.novos !== false; }
+    if (mesa) { mesa.ganhos = m.ganhos || {}; mesa.novos = m.novos !== false; mesa.reduzirChiado = !!m.reduzirChiado; }
   } else if (m.tipo === 'iniciar') {
     gravar(m).catch((err) => enviar({ tipo: 'falhou', erro: String(err && err.message || err) }));
   } else if (m.tipo === 'parar' && !aParar) {

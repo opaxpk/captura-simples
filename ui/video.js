@@ -21,7 +21,8 @@ async function ligarVideo() {
   const id = el.selVideo.value;
   if (!id) { mostrarAviso({ name: 'SemDispositivos' }); return; }
 
-  const [w, h] = def.res.split('x').map(Number);
+  carregarModosGuardados();
+  pedido = resolverPedido();
   definirSinal('a-ligar', 'A ligar…');
   // Só mostra o ecrã "a ligar" se demorar, para não piscar
   const tEcra = setTimeout(() => { if (meu === tokVideo && !streamVideo) mostrarEstado('a-ligar', 'A ligar à placa…', ''); }, 400);
@@ -31,9 +32,7 @@ async function ligarVideo() {
       audio: false,
       video: {
         deviceId: { exact: id },
-        width: { ideal: w },
-        height: { ideal: h },
-        frameRate: { ideal: def.fps },
+        ...restricoesDoPedido(pedido),
       },
     });
     if (meu !== tokVideo) { pararStream(s); return; }
@@ -58,7 +57,8 @@ async function ligarVideo() {
       def.videoNome = v ? v.label : '';
       guardar();
     }
-    atualizarIndicador();
+    // Formatos que a placa consegue dar (da primeira vez experimenta-os) e o escolhido
+    await acertarFormato(track, () => meu === tokVideo && streamVideo === s);
   } catch (e) {
     if (meu !== tokVideo) return;
     console.error('Erro no vídeo:', e);
@@ -98,13 +98,13 @@ function atualizarIndicador() {
   const s = track.getSettings();
   const fps = Math.round(s.frameRate || 0);
   const recebidos = Math.round(fpsRecebidos);
-  const [w, h] = def.res.split('x').map(Number);
-  const formatoCerto = s.width === w && s.height === h && fps >= def.fps - 1;
+  const { w, h, fps: fpsPedido } = pedido;
+  const formatoCerto = s.width === w && s.height === h && fps >= fpsPedido - 1;
   const perdeImagens = recebidos > 0 && recebidos < fps - 4;
 
   let dica = `A placa está a enviar ${s.width}×${s.height} a ${fps} fps.\nChegam ${recebidos} imagens por segundo.`;
   if (!formatoCerto) {
-    dica += `\n\nPediste ${w}×${h} a ${def.fps} fps, mas a placa não entrega este formato. `
+    dica += `\n\nPediste ${w}×${h} a ${fpsPedido} fps, mas a placa não entrega este formato. `
       + 'Pode ser limite da placa (a MS2109 só faz 1080p a 30 fps) ou da porta USB: experimenta uma porta USB 3.';
   }
   if (semImagem) dica += '\n\nA placa está ligada mas a imagem está toda preta.';
@@ -114,7 +114,7 @@ function atualizarIndicador() {
   if (!semImagem && perdeImagens) motivo = `chegam ${recebidos}`;
   else if (!semImagem && !formatoCerto) {
     // Só o que difere do pedido, para ocupar pouco espaço
-    motivo = s.height !== h ? `pediste ${h}p` : `pediste ${def.fps}`;
+    motivo = s.height !== h ? `pediste ${h}p` : `pediste ${fpsPedido}`;
   }
 
   definirSinal(

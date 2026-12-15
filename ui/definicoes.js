@@ -5,6 +5,7 @@ function atualizarControlosDefinicoes() {
   marcarSegmento(el.segEscala, def.escala);
   el.optNitido.checked = def.nitido;
   el.optCores.checked = def.corrigirCores;
+  el.optChiado.checked = def.reduzirChiado;
   el.optBrilho.value = def.brilho;
   el.optContraste.value = def.contraste;
   el.optSaturacao.value = def.saturacao;
@@ -58,6 +59,7 @@ function ligarDefinicoes() {
   });
   caixa(el.optNitido, 'nitido', aplicarImagem);
   caixa(el.optCores, 'corrigirCores', aplicarImagem);
+  caixa(el.optChiado, 'reduzirChiado', aplicarReducaoChiado);
   caixa(el.optCima, 'sempreCima', aplicarSempreCima);
   caixa(el.optAbrirEcra, 'abrirEcraInteiro', () => {});
   caixa(el.optBarra, 'barraEscondida', aplicarModoBarra);

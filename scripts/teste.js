@@ -53,7 +53,40 @@ function volumeDoPrograma(caminho, inicio = 0, duracao = 0) {
   return m ? (m[1] === '-inf' ? -200 : parseFloat(m[1])) : NaN;
 }
 
+// "Reduzir chiado" (ui/reduzir-chiado.js), medido com sinais conhecidos: o chiado tem de baixar
+// bastante e o som do jogo (alto, agudo ou calmo) tem de passar igual
+function testarReducaoChiado() {
+  const { ReducaoChiado } = require('../ui/reduzir-chiado.js');
+  const T = 48000;
+  let semente = 1;
+  const aleatorio = () => { semente = (semente * 16807) % 2147483647; return semente / 2147483647; };
+  const gauss = () => Math.sqrt(-2 * Math.log(aleatorio() || 1e-9)) * Math.cos(2 * Math.PI * aleatorio());
+  const medir = (gerar, segundos) => {
+    const r = new ReducaoChiado(T);
+    let eIn = 0; let eOut = 0;
+    for (let b = 0; b < segundos * 100; b++) {
+      const esq = new Float32Array(480); const dir = new Float32Array(480);
+      for (let i = 0; i < 480; i++) { esq[i] = gerar(b * 480 + i); dir[i] = esq[i]; }
+      const antes = esq.reduce((a, x) => a + x * x, 0);
+      r.processar([esq, dir], 480);
+      if (b >= 100) { eIn += antes; eOut += esq.reduce((a, x) => a + x * x, 0); } // depois de 1 s
+    }
+    return 10 * Math.log10(eOut / eIn);
+  };
+  const chiado = 10 ** (-65 / 20);
+  const soChiado = medir(() => chiado * gauss(), 5);
+  const jogo = medir((t) => 0.1 * Math.sin(2 * Math.PI * 1000 * t / T) + chiado * gauss(), 5);
+  const calmo = medir((t) => 0.0056 * Math.sin(2 * Math.PI * 440 * t / T) + chiado * gauss(), 5);
+  const agudo = medir((t) => 0.0316 * Math.sin(2 * Math.PI * 10000 * t / T), 5);
+  verificar('Reduzir chiado: o chiado baixa muito', soChiado < -12, `${soChiado.toFixed(1)} dB`);
+  verificar('Reduzir chiado: o som do jogo passa igual', Math.abs(jogo) < 0.3 && Math.abs(calmo) < 0.3 && Math.abs(agudo) < 1.5,
+    `alto ${jogo.toFixed(2)} dB, calmo ${calmo.toFixed(2)} dB, agudo ${agudo.toFixed(2)} dB`);
+}
+
 async function testar(win) {
+  testarReducaoChiado();
+  // Escolher um formato na lista da barra, como quem clica
+  const escolherFormatoTeste = (v) => js(`el.selFormato.value = '${v}'; el.selFormato.dispatchEvent(new Event('change')); true`);
   const js = (codigo) => win.webContents.executeJavaScript(codigo);
   const tecla = (key) => js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)} }))`);
 
@@ -85,15 +118,35 @@ async function testar(win) {
   })`);
   verificar('O som está ligado', a.vivo && a.escolhido, a.contexto);
   verificar('O som toca pelo Web Audio', a.contexto === 'running');
+  let chiadoNo = false;
+  for (let i = 0; i < 20 && !chiadoNo; i++) { chiadoNo = await js('!!noChiado && def.reduzirChiado'); if (!chiadoNo) await esperar(100); }
+  verificar('"Reduzir chiado" ligado por defeito no som que se ouve', chiadoNo);
+  await js(`el.optChiado.click()`);
+  const desligado = await js('({ def: def.reduzirChiado, caixa: el.optChiado.checked, ctx: ctx.state })');
+  await js(`el.optChiado.click()`);
+  verificar('Interruptor "Reduzir chiado" nas definições', desligado.def === false && !desligado.caixa && await js('def.reduzirChiado') === true);
   await capturar(win, '1-janela');
 
-  // Resolução
-  await js(`el.segRes.querySelector('[data-valor="1280x720"]').click()`);
+  // Formatos da placa: descobertos sozinhos (a câmara falsa dá 4K, 1080p, 720p, 480… a 20 fps)
+  let f = null;
+  for (let i = 0; i < 40; i++) {
+    f = await js(`({ opcoes: [...el.selFormato.options].map((o) => o.value), auto: el.selFormato.options[0] && el.selFormato.options[0].text,
+      guardados: Object.keys(def.formatosPlaca).length, altura: streamVideo && streamVideo.getVideoTracks()[0].getSettings().height })`);
+    if (f.guardados) break;
+    await esperar(150);
+  }
+  verificar('Descobre os formatos que a placa dá', ['auto', '3840x2160@20', '1920x1080@20', '1280x720@20', 'procurar'].every((v) => f.opcoes.includes(v))
+    && !f.opcoes.includes('2560x1440@20') && f.guardados === 1, f.opcoes.join(', '));
+  verificar('Automático escolhe o melhor formato', /^Automático \(4K · 20 fps\)$/.test(f.auto) && f.altura === 2160, `${f.auto}, ${f.altura}p`);
+  await escolherFormatoTeste('1280x720@20');
   await esperar(2500);
   const r = await js(`streamVideo && streamVideo.getVideoTracks()[0].getSettings().height`);
-  verificar('Mudar para 720p', r === 720, r);
-  await js(`el.segRes.querySelector('[data-valor="1920x1080"]').click()`);
+  verificar('Escolher 720p na lista de formatos', r === 720 && await js('def.formato') === '1280x720@20', r);
+  await escolherFormatoTeste('1920x1080@20');
   await esperar(2000);
+  // Da segunda vez a placa não volta a ser experimentada (os formatos ficam guardados)
+  const segundaVez = await js(`(async () => { const t0 = performance.now(); await ligarVideo(); return { ms: performance.now() - t0, altura: streamVideo.getVideoTracks()[0].getSettings().height }; })()`);
+  verificar('Os formatos ficam guardados para a próxima', segundaVez.altura === 1080, `${Math.round(segundaVez.ms)} ms`);
 
   // Volume e silenciar
   await tecla('ArrowDown');
@@ -210,7 +263,7 @@ async function testar(win) {
   }
   win.setContentSize(1400, 760);
   await esperar(400);
-  const volta = await js(`({ nivel: nivelCompacto, formato: el.segRes.parentElement === el.grupoFormato, volume: el.caixaVolume.parentElement === el.grupoSom })`);
+  const volta = await js(`({ nivel: nivelCompacto, formato: el.campoFormato.parentElement === el.grupoFormato, volume: el.caixaVolume.parentElement === el.grupoSom })`);
   verificar('Ao alargar, tudo volta para a barra', volta.formato && volta.volume && volta.nivel <= 1, `nível ${volta.nivel}`);
   win.setContentSize(1280, 760);
 
@@ -297,9 +350,9 @@ async function testar(win) {
     await capturar(win, '7-janela-a-gravar');
 
     // Mudar o formato a meio é bloqueado
-    const resAntes = await js('def.res');
-    await js(`el.segRes.querySelector('[data-valor="854x480"]').click()`);
-    verificar('Não deixa mudar o formato a meio da gravação', await js('def.res') === resAntes);
+    const resAntes = await js('def.formato');
+    await escolherFormatoTeste('640x480@20');
+    verificar('Não deixa mudar o formato a meio da gravação', await js('def.formato') === resAntes);
 
     // Parar com a tecla R na janela principal
     await tecla('r');
@@ -371,9 +424,9 @@ async function testar(win) {
     verificar('Grava o ecrã do PC', ecraGrav.a && ecraGrav.fonte === 'ecra' && ecraGrav.bytes > 0, `${ecraGrav.res}, ${ecraGrav.bytes} bytes`);
     await capturar(jg, '9-gravar-ecra');
     // A gravar o ecrã, a placa pode mudar
-    await js(`el.segRes.querySelector('[data-valor="1280x720"]').click()`);
+    await escolherFormatoTeste('1280x720@20');
     await esperar(1500);
-    verificar('A gravar o ecrã, a placa pode mudar de formato', await js('def.res') === '1280x720' && await js('grav.aGravar'));
+    verificar('A gravar o ecrã, a placa pode mudar de formato', await js('def.formato') === '1280x720@20' && await js('grav.aGravar'));
     await jjs(`document.getElementById('btnPrincipal').click()`);
     for (let i = 0; i < 40 && await js('grav.aGravar || grav.aGuardar'); i++) await esperar(150);
     const ultEcra = await js('grav.ultima');
@@ -393,7 +446,7 @@ async function testar(win) {
       verificar('O ficheiro do ecrã foi guardado', false);
     }
     await jjs(`document.querySelector('#segFonte [data-valor="placa"]').click()`);
-    await js(`el.segRes.querySelector('[data-valor="1920x1080"]').click()`);
+    await escolherFormatoTeste('1920x1080@20');
     await esperar(1500);
     jg.close();
   }

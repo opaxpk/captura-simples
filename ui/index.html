@@ -20,15 +20,10 @@
     </div>
 
     <div class="grupo" id="grupoFormato">
-      <div class="segmentos" id="segRes" role="group" aria-label="Resolução">
-        <button type="button" data-valor="1920x1080" title="1920×1080">1080p</button>
-        <button type="button" data-valor="1280x720" title="1280×720">720p</button>
-        <button type="button" data-valor="854x480" title="854×480">480p</button>
-      </div>
-      <div class="segmentos" id="segFps" role="group" aria-label="Imagens por segundo">
-        <button type="button" data-valor="60">60 fps</button>
-        <button type="button" data-valor="30">30 fps</button>
-      </div>
+      <label class="campo" id="campoFormato">
+        <span class="rotulo">Formato</span>
+        <select id="selFormato" aria-label="Formato da imagem"></select>
+      </label>
     </div>
 
     <div class="grupo som" id="grupoSom">
@@ -145,6 +140,10 @@
     <section class="secao">
       <h3>Som</h3>
       <label class="linha">
+        <span class="texto">Reduzir chiado<small>Tira o ruído de fundo da placa, ao ouvir e a gravar</small></span>
+        <input type="checkbox" class="interruptor" id="optChiado">
+      </label>
+      <label class="linha">
         <span class="texto">Atraso do som<small>Se o som chega antes da imagem (teclas [ e ])</small></span>
         <input type="range" id="optAtraso" min="0" max="250" step="5">
         <output id="valAtraso"></output>
@@ -214,6 +213,7 @@
   <script src="interface.js"></script>
   <script src="dispositivos.js"></script>
   <script src="video.js"></script>
+  <script src="formatos.js"></script>
   <script src="audio.js"></script>
   <script src="imagem.js"></script>
   <script src="definicoes.js"></script>

@@ -10,6 +10,11 @@ Depois disso não precisas de voltar aqui: o botão de atualizar (setas, ao lado
 
 Para desinstalar: Definições do Windows, Aplicações, Aplicações instaladas, Captura Simples.
 
+## Formato e som da placa
+
+- **Formato:** a lista "Formato" da barra mostra os formatos que a tua placa consegue dar de verdade (por exemplo "1080p · 60 fps" ou "4K · 30 fps"). Da primeira vez que ligas uma placa, a app experimenta-os durante uns segundos ("A ver formatos…") e guarda-os; das outras vezes abre logo. **Automático** usa a maior resolução que ainda dá imagem fluida (50 fps ou mais). Se mudares de cabo ou de porta USB, "Procurar formatos outra vez" volta a experimentar.
+- **Reduzir chiado** (Definições, Som; ligado por defeito): tira o ruído de fundo que estas placas têm, no que ouves e no som da placa gravado. Corta só os agudos muito altos e baixa o som quando ele fica ao nível do chiado (medido sozinho); o som do jogo passa igual.
+
 ## Gravar
 
 Carrega no botão de gravar (o círculo na barra) ou na tecla **R**. Abre-se a janela **Gravar**, à parte, com o tempo, o tamanho, o espaço livre e as escolhas de qualidade, som e pasta; a janela principal continua só com o jogo.
@@ -83,6 +88,8 @@ ui/                   tudo o que se vê, atualizável pelo botão
   gravacao.js         gravação na janela principal (fontes, ficheiro, estado)
   gravacao-worker.js  motor da gravação num Worker: ritmo constante, mesa de som, MP4
   mistura.js          mesa de som: microfone, níveis, volumes guardados
+  formatos.js         formatos da placa: descobrir, lista, automático
+  reduzir-chiado.js   filtro do chiado (AudioWorklet e gravação)
   gravar.html/.js/.css  janela Gravar
   gravar-mesa.js      mesa de som da janela Gravar
   listas.js           listas com o tema da app
