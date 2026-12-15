@@ -13,7 +13,7 @@ Para desinstalar: Definições do Windows, Aplicações, Aplicações instaladas
 ## Formato e som da placa
 
 - **Formato:** por defeito a app pede **1080p a 60 fps**. A lista "Formato" da barra tem os formatos mais comuns e, no fim, **Procurar formatos da placa…**: a app experimenta durante uns segundos os formatos que a tua placa consegue dar de verdade (por exemplo "4K · 30 fps") e passa a mostrá-los, com **Automático** (a maior resolução que ainda dá imagem fluida). Fica guardado por placa; se mudares de cabo ou de porta USB, "Procurar formatos outra vez".
-- **Reduzir chiado** (Definições, Som; ligado por defeito): tira o ruído de fundo que estas placas têm, no que ouves e no som da placa gravado. Corta só os agudos muito altos e baixa o som quando ele fica ao nível do chiado (medido sozinho); o som do jogo passa igual.
+- **Reduzir chiado** (Definições, Som; ligado por defeito): tira o ruído de fundo que estas placas têm, no que ouves e no som da placa gravado. Aprende sozinho o chiado em cada faixa de frequência e baixa (até 40 dB) as faixas onde só há chiado, também com o jogo a tocar, sem atrasar o som. Um ruído baixo e sempre igual do próprio jogo (vento, chuva ao longe) pode baixar também.
 
 ## Gravar
 

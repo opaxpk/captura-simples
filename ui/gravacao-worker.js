@@ -87,6 +87,7 @@ class Mesa {
     this.ganhos = {};
     this.novos = true;
     this.reduzirChiado = false;
+    this.ruidoPlaca = null; // chiado já aprendido pela janela principal
     this.chiado = new Map(); // chave da fonte -> ReducaoChiado (só a placa)
     this.descartadas = 0;
   }
@@ -181,7 +182,7 @@ function lerFonte(chave, grupo, leitura, agoraVideo) {
           // O chiado da placa também sai da gravação
           if (grupo === 'placa' && mesa.reduzirChiado) {
             let r = mesa.chiado.get(chave);
-            if (!r) { r = new ReducaoChiado(TAXA); mesa.chiado.set(chave, r); }
+            if (!r) { r = new ReducaoChiado(TAXA); r.repor(mesa.ruidoPlaca); mesa.chiado.set(chave, r); }
             r.processar(dir === esq ? [esq] : [esq, dir], esq.length);
           }
           mesa.adicionar(chave, grupo, esq, dir, amostra.timestamp, agoraVideo());
@@ -330,7 +331,7 @@ async function gravar(p) {
   if (codSom) {
     mesa = new Mesa();
     if (t0 !== null) mesa.t0 = t0;
-    if (mistura) { mesa.ganhos = mistura.ganhos || {}; mesa.novos = mistura.novos !== false; mesa.reduzirChiado = !!mistura.reduzirChiado; }
+    if (mistura) { mesa.ganhos = mistura.ganhos || {}; mesa.novos = mistura.novos !== false; mesa.reduzirChiado = !!mistura.reduzirChiado; mesa.ruidoPlaca = mistura.ruidoPlaca || null; }
     aceitarSom = true;
     ciclosSom = (fontesSom || []).map((f) => lerFonte(f.chave, f.grupo, f.leitura, agoraVideo));
     self.agoraVideo = agoraVideo;
@@ -397,7 +398,7 @@ self.onmessage = (e) => {
     if (aceitarSom && mesa && self.agoraVideo) lerFonte(m.chave, m.grupo, m.leitura, self.agoraVideo);
     else m.leitura.cancel().catch(() => {});
   } else if (m.tipo === 'mistura') {
-    if (mesa) { mesa.ganhos = m.ganhos || {}; mesa.novos = m.novos !== false; mesa.reduzirChiado = !!m.reduzirChiado; }
+    if (mesa) { mesa.ganhos = m.ganhos || {}; mesa.novos = m.novos !== false; mesa.reduzirChiado = !!m.reduzirChiado; mesa.ruidoPlaca = m.ruidoPlaca || null; }
   } else if (m.tipo === 'iniciar') {
     gravar(m).catch((err) => enviar({ tipo: 'falhou', erro: String(err && err.message || err) }));
   } else if (m.tipo === 'parar' && !aParar) {

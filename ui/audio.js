@@ -11,6 +11,7 @@ let atraso = null;
 let analisador = null;
 let amostrasSom = null;
 let noChiado = null; // AudioWorkletNode do "Reduzir chiado", quando estiver pronto
+let ruidoPlaca = null; // chiado já aprendido, para a gravação começar logo com ele
 
 function prepararContexto() {
   if (ctx) return;
@@ -25,6 +26,7 @@ function prepararContexto() {
   amostrasSom = new Float32Array(analisador.fftSize);
   ctx.audioWorklet.addModule('reduzir-chiado.js').then(() => {
     noChiado = new AudioWorkletNode(ctx, 'reduzir-chiado', { outputChannelCount: [2] });
+    noChiado.port.onmessage = (e) => { if (e.data && fonteAudio) ruidoPlaca = e.data.ruido; };
     aplicarReducaoChiado();
     ligarCadeia();
   }).catch((e) => console.warn('Reduzir chiado indisponível:', e));
@@ -105,6 +107,8 @@ async function ligarAudio() {
 
     streamAudio = s;
     fonteAudio = ctx.createMediaStreamSource(s);
+    ruidoPlaca = null; // outra placa, outro chiado
+    if (noChiado) noChiado.port.postMessage({ repor: true });
     ligarCadeia();
     aplicarAtraso.ultimo = def.atrasoSom > 0;
     aplicarVolume();

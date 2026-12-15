@@ -66,6 +66,7 @@ function ganhosMistura() {
     ganhos: { placa: m.placa, micro: m.micro, sistema: m.sistema, programas: m.programas },
     novos: m.novos,
     reduzirChiado: def.reduzirChiado, // o som da placa gravado também sem chiado
+    ruidoPlaca,
   };
 }
 

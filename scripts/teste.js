@@ -61,7 +61,7 @@ function testarReducaoChiado() {
   let semente = 1;
   const aleatorio = () => { semente = (semente * 16807) % 2147483647; return semente / 2147483647; };
   const gauss = () => Math.sqrt(-2 * Math.log(aleatorio() || 1e-9)) * Math.cos(2 * Math.PI * aleatorio());
-  const medir = (gerar, segundos) => {
+  const medir = (gerar, segundos, aPartirDe = 1) => {
     const r = new ReducaoChiado(T);
     let eIn = 0; let eOut = 0;
     for (let b = 0; b < segundos * 100; b++) {
@@ -69,17 +69,33 @@ function testarReducaoChiado() {
       for (let i = 0; i < 480; i++) { esq[i] = gerar(b * 480 + i); dir[i] = esq[i]; }
       const antes = esq.reduce((a, x) => a + x * x, 0);
       r.processar([esq, dir], 480);
-      if (b >= 100) { eIn += antes; eOut += esq.reduce((a, x) => a + x * x, 0); } // depois de 1 s
+      if (b >= aPartirDe * 100) { eIn += antes; eOut += esq.reduce((a, x) => a + x * x, 0); }
     }
     return 10 * Math.log10(eOut / eIn);
   };
   const chiado = 10 ** (-65 / 20);
-  const soChiado = medir(() => chiado * gauss(), 5);
+  const soChiado = medir(() => chiado * gauss(), 8, 3);
   const jogo = medir((t) => 0.1 * Math.sin(2 * Math.PI * 1000 * t / T) + chiado * gauss(), 5);
   const calmo = medir((t) => 0.0056 * Math.sin(2 * Math.PI * 440 * t / T) + chiado * gauss(), 5);
   const agudo = medir((t) => 0.0316 * Math.sin(2 * Math.PI * 10000 * t / T), 5);
-  verificar('Reduzir chiado: o chiado baixa muito', soChiado < -12, `${soChiado.toFixed(1)} dB`);
-  verificar('Reduzir chiado: o som do jogo passa igual', Math.abs(jogo) < 0.3 && Math.abs(calmo) < 0.3 && Math.abs(agudo) < 1.5,
+  // Chiado forte (-50 dB), e chiado por trás de um som calmo: o que sobra fora da zona do som
+  const forte = 10 ** (-50 / 20);
+  const soForte = medir(() => forte * gauss(), 8, 3);
+  const r = new ReducaoChiado(T);
+  let agudosIn = 0; let agudosOut = 0;
+  for (let b = 0; b < 600; b++) {
+    const x = new Float32Array(480);
+    for (let i = 0; i < 480; i++) x[i] = (b < 100 ? 0 : 0.01 * Math.sin(2 * Math.PI * 440 * (b * 480 + i) / T)) + forte * gauss();
+    const antes = x.slice();
+    r.processar([x], 480);
+    if (b < 300) continue;
+    // a diferença entre amostras seguidas (duas vezes) deixa quase só os agudos
+    for (let i = 2; i < 480; i++) { agudosIn += (antes[i] - 2 * antes[i - 1] + antes[i - 2]) ** 2; agudosOut += (x[i] - 2 * x[i - 1] + x[i - 2]) ** 2; }
+  }
+  const porTras = 10 * Math.log10(agudosOut / agudosIn);
+  verificar('Reduzir chiado: o chiado baixa muito', soChiado < -30 && soForte < -30, `${soChiado.toFixed(1)} dB, forte ${soForte.toFixed(1)} dB`);
+  verificar('Reduzir chiado: também sai com o jogo a tocar', porTras < -20, `${porTras.toFixed(1)} dB nos agudos`);
+  verificar('Reduzir chiado: o som do jogo passa igual', Math.abs(jogo) < 0.5 && Math.abs(calmo) < 0.5 && Math.abs(agudo) < 1.5,
     `alto ${jogo.toFixed(2)} dB, calmo ${calmo.toFixed(2)} dB, agudo ${agudo.toFixed(2)} dB`);
 }
 

@@ -1,3 +1,4 @@
-- O formato por defeito volta a ser 1080p a 60 fps, sem a app experimentar nada ao abrir.
-- Para ver os formatos que a tua placa dá de verdade, escolhe "Procurar formatos da placa…" no fim da lista "Formato". Depois disso a lista mostra esses formatos e "Automático".
+- "Reduzir chiado" muito mais forte: o ruído de fundo da placa baixa até 40 dB e sai também enquanto o jogo toca, não só quando está calado.
+- Funciona também com placas de chiado mais alto, em que antes quase não se notava diferença.
+- O som continua sem atraso, e as gravações saem com a mesma limpeza.
 - Atualização pequena: basta o botão de atualizar.
