@@ -1,4 +1,3 @@
-- Formato automático: a lista "Formato" mostra os formatos que a tua placa consegue dar de verdade (por exemplo "1080p · 60 fps" ou "4K · 30 fps") e "Automático" escolhe o melhor. Da primeira vez a app demora uns segundos a experimentá-los ("A ver formatos…"); depois fica guardado.
-- Podes sempre escolher outro formato na lista, e "Procurar formatos outra vez" volta a experimentar se mudares de cabo ou de porta USB.
-- Reduzir chiado (Definições, Som; vem ligado): tira o ruído de fundo da placa no que ouves e no som gravado, sem mexer no som do jogo.
+- O formato por defeito volta a ser 1080p a 60 fps, sem a app experimentar nada ao abrir.
+- Para ver os formatos que a tua placa dá de verdade, escolhe "Procurar formatos da placa…" no fim da lista "Formato". Depois disso a lista mostra esses formatos e "Automático".
 - Atualização pequena: basta o botão de atualizar.

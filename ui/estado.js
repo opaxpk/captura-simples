@@ -101,7 +101,7 @@ const PADRAO = {
   videoId: '', videoNome: '',
   audioId: '', audioNome: '',
   // Formato pedido à placa: 'auto' (o melhor que ela dá) ou '1920x1080@60' (ver formatos.js)
-  formato: 'auto', formatosPlaca: {},
+  formato: '1920x1080@60', formatosPlaca: {}, formatoV: 2,
   volume: 100, mute: false,
   // Imagem
   escala: 'ajustar', nitido: false, corrigirCores: false,
@@ -123,18 +123,20 @@ const limitar = (v, min, max, padrao) => {
 
 function carregarDefinicoes() {
   let d;
+  let salvo = {};
   try {
-    d = { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') };
+    salvo = JSON.parse(localStorage.getItem(CHAVE) || '{}') || {};
+    d = { ...PADRAO, ...salvo };
   } catch {
     d = { ...PADRAO };
   }
-  // Até à 1.7.0 havia botões de 1080p/720p/480p e 60/30 fps: uma escolha diferente do
-  // normal passa a ser um formato fixo; a normal passa a "Automático"
-  if (typeof d.res === 'string' && d.res !== '1920x1080' && /^\d+x\d+$/.test(d.res)) d.formato = `${d.res}@${Number(d.fps) === 30 ? 30 : 60}`;
-  else if (d.res === '1920x1080' && Number(d.fps) === 30) d.formato = '1920x1080@30';
+  // Até à 1.7.0 havia botões de 1080p/720p/480p e 60/30 fps: passam a formato fixo
+  if (typeof d.res === 'string' && /^\d+x\d+$/.test(d.res)) d.formato = `${d.res}@${Number(d.fps) === 30 ? 30 : 60}`;
   delete d.res;
   delete d.fps;
-  if (d.formato !== 'auto' && !/^\d{3,4}x\d{3,4}@\d{1,3}$/.test(String(d.formato))) d.formato = 'auto';
+  // Na 1.7.1 o normal era "Automático"; a partir da 1.7.2 o normal é 1080p a 60 fps
+  if (salvo.formatoV !== 2) { if (d.formato === 'auto') d.formato = '1920x1080@60'; d.formatoV = 2; }
+  if (d.formato !== 'auto' && !/^\d{3,4}x\d{3,4}@\d{1,3}$/.test(String(d.formato))) d.formato = '1920x1080@60';
   if (!d.formatosPlaca || typeof d.formatosPlaca !== 'object' || Array.isArray(d.formatosPlaca)) d.formatosPlaca = {};
   d.volume = limitar(d.volume, 0, 200, PADRAO.volume);
   d.escala = d.escala === 'esticar' ? 'esticar' : 'ajustar';

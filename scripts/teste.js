@@ -127,7 +127,13 @@ async function testar(win) {
   verificar('Interruptor "Reduzir chiado" nas definições', desligado.def === false && !desligado.caixa && await js('def.reduzirChiado') === true);
   await capturar(win, '1-janela');
 
-  // Formatos da placa: descobertos sozinhos (a câmara falsa dá 4K, 1080p, 720p, 480… a 20 fps)
+  // Formatos da placa: por defeito 1080p, sem procurar nada; só procura quando se pede
+  // (a câmara falsa dá 4K, 1080p, 720p, 480… a 20 fps)
+  const formatoInicial = await js(`({ formato: def.formato, guardados: Object.keys(def.formatosPlaca).length, opcoes: [...el.selFormato.options].map((o) => o.value),
+    altura: streamVideo && streamVideo.getVideoTracks()[0].getSettings().height })`);
+  verificar('Formato por defeito 1080p, sem procurar formatos', formatoInicial.formato === '1920x1080@60' && formatoInicial.guardados === 0 && formatoInicial.altura === 1080
+    && formatoInicial.opcoes.join(',') === '1920x1080@60,1920x1080@30,1280x720@60,1280x720@30,procurar', `${formatoInicial.opcoes.join(', ')}, ${formatoInicial.altura}p`);
+  await escolherFormatoTeste('procurar');
   let f = null;
   for (let i = 0; i < 40; i++) {
     f = await js(`({ opcoes: [...el.selFormato.options].map((o) => o.value), auto: el.selFormato.options[0] && el.selFormato.options[0].text,
@@ -137,7 +143,11 @@ async function testar(win) {
   }
   verificar('Descobre os formatos que a placa dá', ['auto', '3840x2160@20', '1920x1080@20', '1280x720@20', 'procurar'].every((v) => f.opcoes.includes(v))
     && !f.opcoes.includes('2560x1440@20') && f.guardados === 1, f.opcoes.join(', '));
-  verificar('Automático escolhe o melhor formato', /^Automático \(4K · 20 fps\)$/.test(f.auto) && f.altura === 2160, `${f.auto}, ${f.altura}p`);
+  const depoisProcurar = await js('def.formato');
+  await escolherFormatoTeste('auto');
+  await esperar(1500);
+  f.altura = await js(`streamVideo.getVideoTracks()[0].getSettings().height`);
+  verificar('Procurar não muda o formato escolhido; Automático escolhe o melhor', depoisProcurar === '1920x1080@60' && /^Automático \(4K · 20 fps\)$/.test(f.auto) && f.altura === 2160, `${f.auto}, ${f.altura}p`);
   await escolherFormatoTeste('1280x720@20');
   await esperar(2500);
   const r = await js(`streamVideo && streamVideo.getVideoTracks()[0].getSettings().height`);

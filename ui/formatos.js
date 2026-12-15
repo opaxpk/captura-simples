@@ -2,16 +2,22 @@
 // Formatos da placa: descobre os formatos que a placa dá de verdade (resolução e imagens por
 // segundo) e mostra-os numa lista na barra.
 //
-// Como se descobre: o Chromium só diz o máximo da placa. Por isso, da primeira vez que uma
-// placa é usada, pede-se cada resolução normal até esse máximo "sem redimensionar"
-// (resizeMode: none): a placa aceita só as que tem mesmo, e diz a que FPS as dá. O resultado
-// fica guardado por placa, para as vezes seguintes serem imediatas.
+// Por defeito pede-se 1080p a 60 fps. Os formatos da placa só são procurados quando escolhes
+// "Procurar formatos da placa…" na lista: o Chromium só diz o máximo da placa, por isso
+// pede-se cada resolução normal até esse máximo "sem redimensionar" (resizeMode: none). A
+// placa aceita só as que tem mesmo, e diz a que FPS as dá. O resultado fica guardado por
+// placa e a lista passa a mostrar esses formatos (e "Automático", o melhor deles).
 
 const CANDIDATOS = [
   [3840, 2160], [2560, 1440], [1920, 1200], [1920, 1080], [1600, 900],
   [1280, 720], [720, 576], [720, 480], [640, 480],
 ];
 const FORMATO_INICIAL = { w: 1920, h: 1080, fps: 60 };
+// Antes de procurar os formatos da placa, a lista mostra estes (os mais comuns)
+const MODOS_COMUNS = [
+  { w: 1920, h: 1080, fps: 60 }, { w: 1920, h: 1080, fps: 30 },
+  { w: 1280, h: 720, fps: 60 }, { w: 1280, h: 720, fps: 30 },
+];
 
 let pedido = { ...FORMATO_INICIAL }; // o que se pede à placa agora
 let modosPlaca = null; // [{ w, h, fps }] da placa atual, ou null se ainda não se sabe
@@ -55,7 +61,7 @@ function melhorModo(modos) {
 }
 
 function resolverPedido() {
-  return lerValorFormato(def.formato) || melhorModo(modosPlaca);
+  return lerValorFormato(def.formato) || (modosPlaca ? melhorModo(modosPlaca) : { ...FORMATO_INICIAL });
 }
 
 function carregarModosGuardados() {
@@ -69,16 +75,21 @@ function preencherListaFormatos(aProcurar = false) {
   if (aProcurar) {
     opcoes.push(new Option('A ver os formatos…', def.formato));
   } else {
-    const melhor = modosPlaca ? melhorModo(modosPlaca) : null;
-    opcoes.push(new Option(melhor ? `Automático (${rotuloModo(melhor)})` : 'Automático', 'auto'));
-    const lista = modosPlaca ? opcoesDeModos(modosPlaca) : [];
+    let lista;
+    if (modosPlaca) {
+      opcoes.push(new Option(`Automático (${rotuloModo(melhorModo(modosPlaca))})`, 'auto'));
+      lista = opcoesDeModos(modosPlaca);
+    } else {
+      lista = MODOS_COMUNS;
+    }
     for (const m of lista) opcoes.push(new Option(rotuloModo(m), valorModo(m)));
-    // Uma escolha guardada que esta placa não mostrou (por exemplo, de outra placa)
+    // Uma escolha guardada que não está na lista (por exemplo, de outra placa)
     const guardado = lerValorFormato(def.formato);
     if (guardado && !lista.some((m) => valorModo(m) === def.formato)) {
-      opcoes.push(new Option(`${rotuloModo(guardado)} (não detetado)`, def.formato));
+      opcoes.push(new Option(`${rotuloModo(guardado)}${modosPlaca ? ' (não detetado)' : ''}`, def.formato));
     }
-    opcoes.push(new Option('Procurar formatos outra vez…', 'procurar'));
+    if (def.formato === 'auto' && !modosPlaca) opcoes.unshift(new Option('Automático', 'auto'));
+    opcoes.push(new Option(modosPlaca ? 'Procurar formatos outra vez…' : 'Procurar formatos da placa…', 'procurar'));
   }
   sel.replaceChildren(...opcoes);
   sel.value = aProcurar ? def.formato : def.formato;
@@ -96,8 +107,9 @@ async function procurarFormatos(track, eAtual) {
   const maxF = Math.round((caps.frameRate && caps.frameRate.max) || 60);
   const assinatura = `${maxW}x${maxH}@${maxF}`;
   const guardado = def.formatosPlaca[chave];
-  if (!procurarDeNovo && guardado && guardado.assinatura === assinatura && guardado.modos.length) {
-    modosPlaca = guardado.modos;
+  // Só se procura quando pedido na lista ("Procurar formatos da placa…")
+  if (!procurarDeNovo) {
+    if (guardado && guardado.assinatura === assinatura && guardado.modos.length) modosPlaca = guardado.modos;
     return false;
   }
   procurarDeNovo = false;

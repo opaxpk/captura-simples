@@ -1,7 +1,7 @@
 {
   "name": "captura-simples",
   "productName": "Captura Simples",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "versaoBase": 7,
   "description": "Pré-visualização simples e de baixa latência para placas de captura USB",
   "main": "main.js",
